@@ -1,10 +1,10 @@
 import pandas as pd
 
 # Load CSVs
-a = pd.read_csv("./mistral_7b_total/qkv_proj.csv")
-b = pd.read_csv("./mistral_7b_total/attn.csv")  # not used but loaded since provided
-c = pd.read_csv("./mistral_7b_total/o_proj.csv")
-d = pd.read_csv("./mistral_7b_total/transformer_layer.csv")
+a = pd.read_csv("./mistral_7b/qkv_proj.csv")
+b = pd.read_csv("./mistral_7b/attn.csv")  # not used but loaded since provided
+c = pd.read_csv("./mistral_7b/o_proj.csv")
+d = pd.read_csv("./mistral_7b/transformer_layer.csv")
 
 # Extract mean_ms column
 a_ms = a["mean_ms"]

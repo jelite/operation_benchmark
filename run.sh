@@ -1,10 +1,10 @@
 #!/bin/bash
 
 MODEL="mistralai/Mistral-7B-Instruct-v0.3"
-SCRIPT="/workspace/benchmark/mistral_component_cudagraph_bench.py"
-CSV_DIR="/workspace/benchmark/mistral_7b"
+SCRIPT="/workspace/workspace/gihyun/operation_benchmark/mistral_component_cudagraph_bench.py"
+CSV_DIR="/workspace/workspace/gihyun/operation_benchmark/mistral_7b"
 
-BATCH_LIST=(8 16)
+BATCH_LIST=(8 16 32 64 128 256)
 PROMPT_LIST=(3 5 128)
 KV_LIST=(250 500 1000 2000)
 KV_BETA_LIST=(40 60 80)

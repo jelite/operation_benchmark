@@ -201,7 +201,17 @@ def build_lengths(
     kv_delta: int,
     kv_gamma: float,
     kv_beta: float,
+    kv_custom: list[int] | None = None,
 ) -> tuple[list[int], list[int], str]:
+    # Handle custom KV cache sizes if provided
+    if kv_custom is not None:
+        if len(kv_custom) != batch:
+            raise ValueError(f"--kv-custom length ({len(kv_custom)}) must match batch size ({batch})")
+        if any(x <= 0 for x in kv_custom):
+            raise ValueError("All --kv-custom values must be positive")
+        q = [max(prompt_tokens, 1)] * batch
+        return q, kv_custom, "custom"
+    
     if mixed_decode_count < 0 or mixed_decode_count > batch:
         raise ValueError("--mixed-decode-count must be within [0, batch]")
     use_kv_gamma = kv_gamma > 0.0
@@ -438,6 +448,12 @@ def main():
     parser.add_argument("--kv-delta", type=int, default=0)
     parser.add_argument("--kv-gamma", type=float, default=0.0)
     parser.add_argument("--kv-beta", type=float, default=0.0)
+    parser.add_argument(
+        "--kv-custom",
+        type=str,
+        default=None,
+        help="Custom KV cache sizes as comma-separated list (e.g., '128,256,512'). Overrides other KV distribution options.",
+    )
     parser.add_argument("--mixed-decode-count", type=int, default=0)
     parser.add_argument("--iters", type=int, default=5)
     parser.add_argument("--warmup", type=int, default=10)
@@ -527,8 +543,18 @@ def main():
     num_heads = config_obj.num_attention_heads
     num_kv_heads = config_obj.num_key_value_heads
     head_dim = hidden_size // num_heads
-    if args.batch is not None or args.prompt is not None:
+    # Parse custom KV cache sizes if provided
+    kv_custom_list: list[int] | None = None
+    if args.kv_custom is not None:
+        try:
+            kv_custom_list = [int(x.strip()) for x in args.kv_custom.split(",")]
+        except ValueError as e:
+            raise ValueError(f"Invalid --kv-custom format: {e}") from e
+    
+    if args.batch is not None or args.prompt is not None or kv_custom_list is not None:
         batch_for_layout = args.batch if args.batch is not None else args.batch_size
+        if kv_custom_list is not None:
+            batch_for_layout = len(kv_custom_list)
         prompt_for_layout = args.prompt if args.prompt is not None else args.seq_len
         query_lens_list, kv_lens_list, mode = build_lengths(
             batch_for_layout,
@@ -540,6 +566,7 @@ def main():
             kv_delta=args.kv_delta,
             kv_gamma=args.kv_gamma,
             kv_beta=args.kv_beta,
+            kv_custom=kv_custom_list,
         )
     else:
         mode = "uniform"
